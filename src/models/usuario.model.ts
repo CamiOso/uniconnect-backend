@@ -70,6 +70,21 @@ export class UsuarioModel {
         });
     }
 
+    static async listarIdsExcepto(usuarioId: string) {
+        const usuarios = await prisma.usuario.findMany({
+            where: {
+                id: {
+                    not: usuarioId
+                }
+            },
+            select: {
+                id: true
+            }
+        });
+
+        return usuarios.map((usuario) => usuario.id);
+    }
+
     // Buscar usuarios por materia excluyendo IDs específicos
     static async buscarPorMateriaExcluyendo(materia: string, usuarioActualId: string, idsExcluidos: string[]) {
         // Normalizar búsqueda: quitar acentos, lowercase, trim, quitar caracteres especiales

@@ -1,5 +1,8 @@
 import { Request, Response } from 'express';
 import { EventoModel } from '../models/evento.model';
+import { UsuarioModel } from '../models/usuario.model';
+import { NotificacionModel } from '../models/notificacion.model';
+import { emitirNotificacionPush } from '../lib/socket';
 
 export class EventoController {
     static async crear(req: Request, res: Response) {
@@ -56,6 +59,19 @@ export class EventoController {
                 fechaEvento: fecha,
                 creadorId: req.usuario.id
             });
+
+            const usuarios = await UsuarioModel.listarIdsExcepto(req.usuario.id);
+            const notificaciones = await NotificacionModel.crearMultiples(usuarios, {
+                tipo: 'EVENTO',
+                titulo: 'Nuevo evento disponible',
+                mensaje: `${req.usuario.nombre} creó el evento "${evento.titulo}"`,
+                referenciaId: evento.id,
+                referenciaTipo: 'EVENTO'
+            });
+
+            for (const notificacion of notificaciones) {
+                emitirNotificacionPush(notificacion);
+            }
 
             return res.status(201).json({
                 success: true,

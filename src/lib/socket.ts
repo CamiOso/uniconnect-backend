@@ -107,3 +107,22 @@ export function emitirMensajeGrupoTiempoReal(payload: {
 
     ioInstance.to(`grupo:${payload.grupoId}`).emit('grupo:mensaje:nuevo', payload);
 }
+
+export function emitirNotificacionPush(payload: {
+    id: string;
+    usuarioId: string;
+    tipo: string;
+    titulo: string;
+    mensaje: string;
+    leida: boolean;
+    referenciaId: string | null;
+    referenciaTipo: string | null;
+    metadata?: unknown;
+    createdAt: Date;
+}) {
+    if (!ioInstance) {
+        return;
+    }
+
+    ioInstance.to(`usuario:${payload.usuarioId}`).emit('notificacion:nueva', payload);
+}

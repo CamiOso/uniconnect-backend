@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import { GrupoModel } from '../models/grupo.model';
 import { GrupoArchivoModel } from '../models/grupo-archivo.model';
+import { NotificacionModel } from '../models/notificacion.model';
+import { emitirNotificacionPush } from '../lib/socket';
 
 type ArchivoSubido = {
     originalname: string;
@@ -72,6 +74,26 @@ export class GrupoArchivoController {
                 grupoId: grupoId.trim(),
                 subidoPorId: req.usuario.id
             });
+
+            const grupo = await GrupoModel.obtenerPorId(grupoId.trim());
+            const miembrosIds = (grupo?.miembros ?? [])
+                .map((miembro) => miembro.usuarioId)
+                .filter((usuarioId) => usuarioId !== req.usuario?.id);
+
+            const notificaciones = await NotificacionModel.crearMultiples(miembrosIds, {
+                tipo: 'APUNTE_GRUPO',
+                titulo: 'Nuevo apunte en el grupo',
+                mensaje: `${req.usuario.nombre} subió el archivo "${archivoCreado.nombre}"`,
+                referenciaId: archivoCreado.id,
+                referenciaTipo: 'GRUPO_ARCHIVO',
+                metadata: {
+                    grupoId: archivoCreado.grupoId
+                }
+            });
+
+            for (const notificacion of notificaciones) {
+                emitirNotificacionPush(notificacion);
+            }
 
             return res.status(201).json({
                 success: true,

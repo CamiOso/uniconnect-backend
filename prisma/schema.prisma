@@ -30,6 +30,7 @@ model Usuario {
   mensajesRecibidos Mensaje[] @relation("MensajesRecibidos")
   mensajesGrupoEnviados GrupoMensaje[] @relation("MensajesGrupoEnviados")
   archivosGrupoSubidos GrupoArchivo[] @relation("ArchivosGrupoSubidos")
+  notificaciones Notificacion[]
   eventosCreados Evento[] @relation("EventosCreados")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -134,8 +135,31 @@ model Evento {
   updatedAt   DateTime @updatedAt
 }
 
+model Notificacion {
+  id            String            @id @default(auto()) @map("_id") @db.ObjectId
+  usuarioId     String            @db.ObjectId
+  tipo          TipoNotificacion
+  titulo        String
+  mensaje       String
+  leida         Boolean           @default(false)
+  referenciaId  String?
+  referenciaTipo String?
+  metadata      Json?
+  usuario       Usuario           @relation(fields: [usuarioId], references: [id])
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
 enum EstadoContacto {
   PENDIENTE
   ACEPTADA
   RECHAZADA
+}
+
+enum TipoNotificacion {
+  CHAT_DIRECTO
+  CHAT_GRUPAL
+  EVENTO
+  APUNTE_GRUPO
+  SOLICITUD_CONEXION
 }

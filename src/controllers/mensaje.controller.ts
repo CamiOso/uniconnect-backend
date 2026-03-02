@@ -4,7 +4,8 @@ import { MensajeModel } from '../models/mensaje.model';
 import { UsuarioModel } from '../models/usuario.model';
 import { ContactoModel } from '../models/contacto.model';
 import { GrupoModel } from '../models/grupo.model';
-import { emitirMensajeGrupoTiempoReal, emitirMensajeTiempoReal } from '../lib/socket';
+import { emitirMensajeGrupoTiempoReal, emitirMensajeTiempoReal, emitirNotificacionPush } from '../lib/socket';
+import { NotificacionModel } from '../models/notificacion.model';
 
 export class MensajeController {
     static async enviarMensajeGrupo(req: Request, res: Response) {
@@ -57,6 +58,27 @@ export class MensajeController {
             console.log(`💬 Mensaje grupal | grupo:${mensaje.grupoId} | emisor:${mensaje.emisorId}`);
 
             emitirMensajeGrupoTiempoReal(mensaje);
+
+            const grupo = await GrupoModel.obtenerPorId(grupoId.trim());
+            const miembrosIds = (grupo?.miembros ?? [])
+                .map((miembro) => miembro.usuarioId)
+                .filter((usuarioId) => usuarioId !== req.usuario?.id);
+
+            const notificaciones = await NotificacionModel.crearMultiples(miembrosIds, {
+                tipo: 'CHAT_GRUPAL',
+                titulo: 'Nuevo mensaje en grupo',
+                mensaje: `${req.usuario.nombre} envió un mensaje al grupo`,
+                referenciaId: mensaje.id,
+                referenciaTipo: 'GRUPO_MENSAJE',
+                metadata: {
+                    grupoId: mensaje.grupoId,
+                    emisorId: mensaje.emisorId
+                }
+            });
+
+            for (const notificacion of notificaciones) {
+                emitirNotificacionPush(notificacion);
+            }
 
             return res.status(201).json({
                 success: true,
@@ -200,6 +222,20 @@ export class MensajeController {
             );
 
             emitirMensajeTiempoReal(mensaje);
+
+            const notificacion = await NotificacionModel.crear({
+                usuarioId: receptorId.trim(),
+                tipo: 'CHAT_DIRECTO',
+                titulo: 'Nuevo mensaje',
+                mensaje: `${req.usuario.nombre} te envió un mensaje`,
+                referenciaId: mensaje.id,
+                referenciaTipo: 'MENSAJE_DIRECTO',
+                metadata: {
+                    emisorId: req.usuario.id
+                }
+            });
+
+            emitirNotificacionPush(notificacion);
 
             return res.status(201).json({
                 success: true,

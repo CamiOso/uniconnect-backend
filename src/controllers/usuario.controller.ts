@@ -9,6 +9,8 @@ import { esCorreoInstitucional, validarCorreoConGoogle } from '../utils/registro
 import { revokeToken } from '../lib/token-blacklist';
 import { CarreraModel } from '../models/carrera.model';
 import { MateriaModel } from '../models/materia.model';
+import { NotificacionModel } from '../models/notificacion.model';
+import { emitirNotificacionPush } from '../lib/socket';
 
 export class UsuarioController {
     private static extraerMateriaBusqueda(req: Request): string | null {
@@ -119,6 +121,20 @@ export class UsuarioController {
 
             const solicitud = await ContactoModel.crearSolicitud(req.usuario.id, usuarioDestinoId);
 
+            const notificacion = await NotificacionModel.crear({
+                usuarioId: usuarioDestinoId,
+                tipo: 'SOLICITUD_CONEXION',
+                titulo: 'Nueva solicitud de conexión',
+                mensaje: `${req.usuario.nombre} te envió una solicitud de conexión`,
+                referenciaId: solicitud.id,
+                referenciaTipo: 'CONTACTO',
+                metadata: {
+                    solicitanteId: req.usuario.id
+                }
+            });
+
+            emitirNotificacionPush(notificacion);
+
             res.status(201).json({
                 success: true,
                 message: 'Solicitud de conexión enviada',
@@ -217,6 +233,17 @@ export class UsuarioController {
 
             const solicitudActualizada = await ContactoModel.aceptarSolicitud(solicitudId, req.usuario.id);
 
+            const notificacion = await NotificacionModel.crear({
+                usuarioId: solicitudActualizada.solicitanteId,
+                tipo: 'SOLICITUD_CONEXION',
+                titulo: 'Solicitud aceptada',
+                mensaje: `${req.usuario.nombre} aceptó tu solicitud de conexión`,
+                referenciaId: solicitudActualizada.id,
+                referenciaTipo: 'CONTACTO'
+            });
+
+            emitirNotificacionPush(notificacion);
+
             res.json({
                 success: true,
                 message: 'Solicitud aceptada correctamente',
@@ -271,6 +298,17 @@ export class UsuarioController {
             }
 
             const solicitudRechazada = await ContactoModel.rechazarSolicitud(solicitudId, req.usuario.id);
+
+            const notificacion = await NotificacionModel.crear({
+                usuarioId: solicitudRechazada.solicitanteId,
+                tipo: 'SOLICITUD_CONEXION',
+                titulo: 'Solicitud rechazada',
+                mensaje: `${req.usuario.nombre} rechazó tu solicitud de conexión`,
+                referenciaId: solicitudRechazada.id,
+                referenciaTipo: 'CONTACTO'
+            });
+
+            emitirNotificacionPush(notificacion);
 
             res.json({
                 success: true,

@@ -7,6 +7,7 @@ import grupoRoutes from './routes/grupo.routes';
 import mensajeRoutes from './routes/mensaje.routes';
 import eventoRoutes from './routes/evento.routes';
 import catalogoRoutes from './routes/catalogo.routes';
+import notificacionRoutes from './routes/notificacion.routes';
 
 export const app = express();
 
@@ -19,6 +20,7 @@ app.use('/api/grupos', grupoRoutes);
 app.use('/api/mensajes', mensajeRoutes);
 app.use('/api/eventos', eventoRoutes);
 app.use('/api/catalogos', catalogoRoutes);
+app.use('/api/notificaciones', notificacionRoutes);
 
 app.get('/', (req, res) => {
     res.json({
@@ -47,6 +49,9 @@ app.get('/', (req, res) => {
             historialGrupo: 'GET /api/mensajes/grupos/:grupoId?limit=100',
             crearEvento: 'POST /api/eventos',
             listarEventos: 'GET /api/eventos',
+            listarNotificaciones: 'GET /api/notificaciones?limit=50',
+            marcarNotificacionLeida: 'PATCH /api/notificaciones/:notificacionId/leida',
+            marcarTodasNotificaciones: 'PATCH /api/notificaciones/todas/leidas',
             poblarCatalogos: 'POST /api/catalogos/poblar',
             listarCatalogos: 'GET /api/catalogos'
         }
